@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CreatorIQ — AI Video Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #08080F; --surface: #0F0F1A; --surface2: #151525;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #F0EDF8; --muted: rgba(240,237,248,0.4);
+    --purple: #9B7FFF; --pink: #FF7FD4; --cyan: #7FDFFF;
+    --green: #7FFF9B; --yellow: #FFD97F; --red: #FF7F7F;
+    --grad: linear-gradient(135deg, #9B7FFF, #FF7FD4);
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  body::before { content:''; position:fixed; inset:0; background: radial-gradient(ellipse at 20% 0%, rgba(155,127,255,0.08) 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(255,127,212,0.06) 0%, transparent 60%); pointer-events:none; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+
+  /* Header */
+  header { margin-bottom: 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .logo-wrap { display: flex; align-items: center; gap: 0.75rem; }
+  .logo-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .logo-text { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; }
+  .platform-tabs { display: flex; gap: 0.4rem; }
+  .ptab { padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border2); background: transparent; color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .ptab.active { background: rgba(155,127,255,0.15); border-color: rgba(155,127,255,0.4); color: var(--purple); }
+
+  /* API Key */
+  .api-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .api-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  input[type="password"] { flex: 1; min-width: 200px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.8rem; outline: none; transition: border-color 0.2s; }
+  input:focus { border-color: rgba(155,127,255,0.4); }
+  .btn-save { background: rgba(155,127,255,0.12); border: 1px solid rgba(155,127,255,0.3); border-radius: 8px; padding: 0.6rem 1rem; color: var(--purple); font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; white-space: nowrap; }
+  .btn-save:hover { background: rgba(155,127,255,0.22); }
+  .key-saved { font-size: 0.75rem; color: var(--green); display: none; align-items: center; gap: 0.4rem; }
+
+  /* Upload */
+  .upload-zone { border: 1.5px dashed rgba(155,127,255,0.25); border-radius: 20px; padding: 3rem 2rem; text-align: center; cursor: pointer; transition: all 0.25s; position: relative; background: var(--surface); margin-bottom: 1.5rem; }
+  .upload-zone:hover { border-color: rgba(155,127,255,0.5); background: rgba(155,127,255,0.04); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-glow { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, rgba(155,127,255,0.2), rgba(255,127,212,0.2)); border: 1px solid rgba(155,127,255,0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 1.6rem; }
+  .upload-title { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .upload-sub { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+
+  /* Video preview */
+  .video-preview { border-radius: 16px; overflow: hidden; margin-bottom: 1.5rem; border: 1px solid var(--border); display: none; }
+  .video-preview video { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+  .video-meta { padding: 0.85rem 1.1rem; background: var(--surface); display: flex; align-items: center; justify-content: space-between; }
+  .video-name { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+  .btn-clear { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.78rem; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
+  .btn-clear:hover { color: var(--red); }
+
+  /* Analyze button */
+  .btn-analyze { width: 100%; background: var(--grad); border: none; border-radius: 14px; padding: 1.1rem; font-size: 1rem; font-weight: 700; color: white; cursor: pointer; font-family: 'Syne', sans-serif; letter-spacing: 0.02em; transition: all 0.2s; margin-bottom: 1.5rem; box-shadow: 0 8px 32px rgba(155,127,255,0.3); }
+  .btn-analyze:hover { transform: translateY(-1px); box-shadow: 0 12px 40px rgba(155,127,255,0.45); }
+  .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Error */
+  .error-box { display: none; background: rgba(255,127,127,0.08); border: 1px solid rgba(255,127,127,0.2); border-radius: 12px; padding: 1rem 1.25rem; color: #FFB3B3; font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.6; }
+
+  /* Loading */
+  .loading { display: none; text-align: center; padding: 4rem 0; }
+  .loading-ring { width: 48px; height: 48px; border: 2px solid rgba(155,127,255,0.15); border-top-color: var(--purple); border-right-color: var(--pink); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 1.5rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .loading-sub { font-size: 0.78rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Results */
+  .results { display: none; }
+
+  /* Overall score */
+  .overall-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
+  .overall-card::before { content:''; position:absolute; inset:0; background: linear-gradient(135deg, rgba(155,127,255,0.06), rgba(255,127,212,0.04)); pointer-events:none; }
+  .overall-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .overall-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .overall-score { font-family: 'Syne', sans-serif; font-size: 3.5rem; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; }
+  .overall-grade { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; padding: 0.3rem 0.9rem; border-radius: 20px; border: 1px solid; margin-top: 0.3rem; display: inline-block; }
+  .overall-feedback { font-size: 0.92rem; color: rgba(240,237,248,0.7); line-height: 1.8; font-weight: 300; }
+
+  /* Score grid */
+  .scores-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+  @media (max-width: 500px) { .scores-grid { grid-template-columns: 1fr; } }
+
+  .score-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; transition: border-color 0.2s; }
+  .score-card:hover { border-color: var(--border2); }
+  .score-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; }
+  .score-label-wrap { display: flex; align-items: center; gap: 0.5rem; }
+  .score-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+  .score-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .score-num { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; }
+  .score-bar-wrap { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; margin-bottom: 0.75rem; }
+  .score-bar { height: 100%; border-radius: 2px; transition: width 1s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+  .score-feedback { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+
+  /* Tips section */
+  .tips-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 1rem; }
+  .tips-header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+  .tips-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+  .tips-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .tips-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.7rem; }
+  .tip-item { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .tip-num { width: 20px; height: 20px; border-radius: 6px; background: rgba(155,127,255,0.12); border: 1px solid rgba(155,127,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; color: var(--purple); flex-shrink: 0; margin-top: 1px; }
+  .tip-text { font-size: 0.85rem; color: rgba(240,237,248,0.7); line-height: 1.65; }
+
+  .btn-new { width: 100%; background: transparent; border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; margin-top: 0.75rem; }
+  .btn-new:hover { border-color: rgba(155,127,255,0.3); color: var(--purple); }
+
+  .disclaimer { font-size: 0.7rem; color: rgba(240,237,248,0.15); text-align: center; margin-top: 3rem; line-height: 1.7; }
+  .status-text { font-size: 0.75rem; color: var(--muted); text-align: center; margin-bottom: 1rem; font-family: 'DM Mono', monospace; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">CreatorIQ</div>
+        <div class="logo-sub">AI Video Analyzer</div>
+      </div>
+    </div>
+    <div class="platform-tabs">
+      <button class="ptab active" onclick="setPlatform('tiktok', this)">TikTok</button>
+      <button class="ptab" onclick="setPlatform('reels', this)">Reels</button>
+    </div>
+  </header>
+
+  <!-- API Key -->
+  <div class="api-section">
+    <span class="api-label">OpenAI Key</span>
+    <input type="password" id="apiKey" placeholder="sk-..."/>
+    <button class="btn-save" onclick="saveKey()">Save</button>
+    <div class="key-saved" id="keySaved">✓ Saved</div>
+  </div>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="video/*" onchange="handleFile(event)"/>
+    <div class="upload-glow">🎬</div>
+    <div class="upload-title">Drop your video here</div>
+    <div class="upload-sub">Upload your TikTok or Reel for AI analysis<br/>MP4, MOV — up to 20MB</div>
+  </div>
+
+  <!-- Preview -->
+  <div class="video-preview" id="videoPreview">
+    <video id="videoEl" controls playsinline></video>
+    <div class="video-meta">
+      <span class="video-name" id="videoName"></span>
+      <button class="btn-clear" onclick="clearVideo()">Remove</button>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+  <div class="status-text" id="statusText"></div>
+
+  <button class="btn-analyze" id="analyzeBtn" onclick="analyze()" disabled>Analyze My Video</button>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="loading-ring"></div>
+    <div class="loading-title">Analyzing your content...</div>
+    <div class="loading-sub">GPT-4o is reviewing your video frames</div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <!-- Overall -->
+    <div class="overall-card">
+      <div class="overall-top">
+        <div>
+          <div class="overall-label">Overall Score</div>
+          <div class="overall-score" id="overallScore">—</div>
+          <div class="overall-grade" id="overallGrade"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="overall-label" style="margin-bottom:0.3rem">Platform</div>
+          <div id="platformBadge" style="font-size:0.85rem;font-weight:600;color:var(--purple)"></div>
+        </div>
+      </div>
+      <div class="overall-feedback" id="overallFeedback"></div>
+    </div>
+
+    <!-- Score cards -->
+    <div class="scores-grid" id="scoresGrid"></div>
+
+    <!-- Tips -->
+    <div class="tips-card">
+      <div class="tips-header">
+        <div class="tips-icon" style="background:rgba(155,127,255,0.12)">💡</div>
+        <span class="tips-title">Top Improvements</span>
+      </div>
+      <div class="tips-body" id="tipsBody"></div>
+    </div>
+
+    <button class="btn-new" onclick="resetAll()">Analyze another video</button>
+  </div>
+
+  <p class="disclaimer">Powered by OpenAI GPT-4o. Frames are extracted locally and sent to OpenAI's API for analysis.</p>
+</div>
+
+<canvas id="canvas" style="display:none"></canvas>
+
+<script>
+  let videoFile = null;
+  let apiKey = '';
+  let platform = 'tiktok';
+
+  const SCORE_META = {
+    hook:    { label: 'Hook',       icon: '🎣', color: '#FF7FD4', bg: 'rgba(255,127,212,0.12)' },
+    pacing:  { label: 'Pacing',     icon: '⚡', color: '#9B7FFF', bg: 'rgba(155,127,255,0.12)' },
+    captions:{ label: 'Captions',   icon: '💬', color: '#7FDFFF', bg: 'rgba(127,223,255,0.12)' },
+    cta:     { label: 'CTA',        icon: '🎯', color: '#FFD97F', bg: 'rgba(255,217,127,0.12)' },
+    adperf:  { label: 'Ad Potential', icon: '📈', color: '#7FFF9B', bg: 'rgba(127,255,155,0.12)' },
+  };
+
+  function setPlatform(p, btn) {
+    platform = p;
+    document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function saveKey() {
+    apiKey = document.getElementById('apiKey').value.trim();
+    if (apiKey) { document.getElementById('keySaved').style.display = 'flex'; checkReady(); }
+  }
+
+  function handleFile(e) { const f = e.target.files[0]; if (f) loadVideo(f); }
+
+  function loadVideo(file) {
+    if (file.size > 20 * 1024 * 1024) { showError('File too large. Please use a video under 20MB.'); return; }
+    videoFile = file;
+    const url = URL.createObjectURL(file);
+    document.getElementById('videoEl').src = url;
+    document.getElementById('videoName').textContent = file.name;
+    document.getElementById('videoPreview').style.display = 'block';
+    document.getElementById('uploadZone').style.display = 'none';
+    checkReady();
+  }
+
+  function clearVideo() {
+    videoFile = null;
+    document.getElementById('videoEl').src = '';
+    document.getElementById('videoPreview').style.display = 'none';
+    document.getElementById('uploadZone').style.display = 'block';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('analyzeBtn').disabled = true;
+    hideError();
+  }
+
+  function checkReady() { document.getElementById('analyzeBtn').disabled = !(videoFile && apiKey); }
+  function showError(msg) { const b = document.getElementById('errorBox'); b.textContent = msg; b.style.display = 'block'; }
+  function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+  function setStatus(msg) { const s = document.getElementById('statusText'); s.textContent = msg; s.style.display = msg ? 'block' : 'none'; }
+
+  function extractFrames(videoEl, numFrames) {
+    return new Promise((resolve) => {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 640; canvas.height = 360;
+      const frames = [];
+      const duration = videoEl.duration;
+      const times = Array.from({ length: numFrames }, (_, i) =>
+        numFrames === 1 ? duration / 2 : (i / (numFrames - 1)) * duration * 0.95
+      );
+      let idx = 0;
+      function next() {
+        if (idx >= times.length) { resolve(frames); return; }
+        videoEl.currentTime = times[idx];
+        videoEl.onseeked = () => {
+          ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+          frames.push(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
+          idx++; next();
+        };
+      }
+      next();
+    });
+  }
+
+  function scoreColor(s) {
+    if (s >= 8) return '#7FFF9B';
+    if (s >= 6) return '#FFD97F';
+    return '#FF7F7F';
+  }
+
+  function gradeLabel(s) {
+    if (s >= 9) return { label: 'S Tier', color: '#9B7FFF', border: 'rgba(155,127,255,0.4)' };
+    if (s >= 8) return { label: 'A+', color: '#7FFF9B', border: 'rgba(127,255,155,0.4)' };
+    if (s >= 7) return { label: 'A', color: '#7FDFFF', border: 'rgba(127,223,255,0.4)' };
+    if (s >= 6) return { label: 'B', color: '#FFD97F', border: 'rgba(255,217,127,0.4)' };
+    if (s >= 5) return { label: 'C', color: '#FF9F7F', border: 'rgba(255,159,127,0.4)' };
+    return { label: 'Needs Work', color: '#FF7F7F', border: 'rgba(255,127,127,0.4)' };
+  }
+
+  async function analyze() {
+    if (!videoFile || !apiKey) return;
+    hideError();
+    setStatus('Extracting frames...');
+    document.getElementById('analyzeBtn').style.display = 'none';
+
+    const videoEl = document.getElementById('videoEl');
+
+    try {
+      await new Promise((res) => {
+        if (videoEl.readyState >= 1) { res(); return; }
+        videoEl.onloadedmetadata = res; videoEl.load();
+      });
+
+      const frames = await extractFrames(videoEl, 6);
+      setStatus('');
+      document.getElementById('loading').style.display = 'block';
+
+      const imageContent = frames.map(f => ({
+        type: 'image_url',
+        image_url: { url: `data:image/jpeg;base64,${f}`, detail: 'low' }
+      }));
+
+      const platformName = platform === 'tiktok' ? 'TikTok' : 'Instagram Reels';
+
+      const prompt = `You are an expert ${platformName} content strategist and video coach. These are 6 frames from a short-form video in chronological order.
+
+Analyze this video as if it was posted on ${platformName} and respond ONLY in valid JSON with this exact structure:
+
+{
+  "overall": 7.5,
+  "overall_feedback": "2-3 sentence overall assessment of the video",
+  "scores": {
+    "hook": { "score": 8, "feedback": "1-2 sentence feedback on the hook strength and first 3 seconds" },
+    "pacing": { "score": 7, "feedback": "1-2 sentence feedback on pacing and editing rhythm" },
+    "captions": { "score": 6, "feedback": "1-2 sentence feedback on captions, text overlays, and readability" },
+    "cta": { "score": 5, "feedback": "1-2 sentence feedback on call to action effectiveness" },
+    "adperf": { "score": 7, "feedback": "1-2 sentence feedback on ad potential and conversion likelihood" }
+  },
+  "tips": [
+    "Specific actionable improvement tip 1",
+    "Specific actionable improvement tip 2",
+    "Specific actionable improvement tip 3",
+    "Specific actionable improvement tip 4"
+  ]
+}
+
+Scores are out of 10. Be honest and specific. Focus on what will actually improve performance on ${platformName}.`;
+
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: [...imageContent, { type: 'text', text: prompt }] }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${res.status}`);
+      }
+
+      const data = await res.json();
+      const raw = data.choices?.[0]?.message?.content || '';
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+
+      renderResults(parsed);
+
+    } catch (err) {
+      document.getElementById('loading').style.display = 'none';
+      setStatus('');
+      document.getElementById('analyzeBtn').style.display = 'block';
+      showError('Error: ' + (err.message || 'Something went wrong. Check your API key and try again.'));
+    }
+  }
+
+  function renderResults(d) {
+    document.getElementById('loading').style.display = 'none';
+
+    // Overall
+    document.getElementById('overallScore').textContent = d.overall + '/10';
+    const grade = gradeLabel(d.overall);
+    const gradeEl = document.getElementById('overallGrade');
+    gradeEl.textContent = grade.label;
+    gradeEl.style.color = grade.color;
+    gradeEl.style.borderColor = grade.border;
+    gradeEl.style.background = `${grade.color}15`;
+    document.getElementById('overallFeedback').textContent = d.overall_feedback;
+    document.getElementById('platformBadge').textContent = platform === 'tiktok' ? '🎵 TikTok' : '📸 Instagram Reels';
+
+    // Score cards
+    const grid = document.getElementById('scoresGrid');
+    grid.innerHTML = '';
+    Object.entries(d.scores).forEach(([key, val]) => {
+      const meta = SCORE_META[key];
+      if (!meta) return;
+      const pct = (val.score / 10) * 100;
+      const col = scoreColor(val.score);
+      grid.innerHTML += `
+        <div class="score-card">
+          <div class="score-top">
+            <div class="score-label-wrap">
+              <div class="score-icon" style="background:${meta.bg}">${meta.icon}</div>
+              <span class="score-label">${meta.label}</span>
+            </div>
+            <span class="score-num" style="color:${col}">${val.score}</span>
+          </div>
+          <div class="score-bar-wrap">
+            <div class="score-bar" id="bar-${key}" style="background:${col}"></div>
+          </div>
+          <div class="score-feedback">${val.feedback}</div>
+        </div>`;
+    });
+
+    // Animate bars after render
+    setTimeout(() => {
+      Object.entries(d.scores).forEach(([key, val]) => {
+        const bar = document.getElementById(`bar-${key}`);
+        if (bar) bar.style.width = `${(val.score / 10) * 100}%`;
+      });
+    }, 100);
+
+    // Tips
+    const tips = document.getElementById('tipsBody');
+    tips.innerHTML = '';
+    (d.tips || []).forEach((tip, i) => {
+      tips.innerHTML += `
+        <div class="tip-item">
+          <div class="tip-num">${i + 1}</div>
+          <div class="tip-text">${tip}</div>
+        </div>`;
+    });
+
+    document.getElementById('results').style.display = 'block';
+  }
+
+  function resetAll() {
+    clearVideo();
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('analyzeBtn').style.display = 'block';
+    document.getElementById('analyzeBtn').disabled = true;
+  }
+</script>
+</body>
+</html>
